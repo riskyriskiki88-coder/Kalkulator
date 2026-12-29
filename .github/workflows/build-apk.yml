@@ -1,0 +1,137 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Buat proyek
+        run: |
+          mkdir -p app/src/main/java/com/kalkulator/premium app/src/main/assets
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'com.kalkulator.premium'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'com.kalkulator.premium'
+              minSdk 24
+              targetSdk 34
+              versionCode 1
+              versionName '1.0'
+            }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Kalkulator Premium" android:theme="@android:style/Theme.Black.NoTitleBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/kalkulator/premium/MainActivity.java <<'EOF'
+          package com.kalkulator.premium;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebView;
+          public class MainActivity extends Activity {
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              WebView w = new WebView(this);
+              w.getSettings().setJavaScriptEnabled(true);
+              w.setWebChromeClient(new WebChromeClient());
+              w.loadUrl("file:///android_asset/index.html");
+              setContentView(w);
+            }
+          }
+          EOF
+          base64 -d > app/src/main/assets/index.html <<'EOF'
+          PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImlkIj4KPGhlYWQ+CjxtZXRhIGNoYXJzZXQ9InV0
+          Zi04Ij4KPG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCxp
+          bml0aWFsLXNjYWxlPTEiPgo8dGl0bGU+S2Fsa3VsYXRvciBQcmVtaXVtPC90aXRsZT4KPHN0eWxl
+          Pgoqe2JveC1zaXppbmc6Ym9yZGVyLWJveDttYXJnaW46MDtwYWRkaW5nOjA7Zm9udC1mYW1pbHk6
+          c2Fucy1zZXJpZn0KYm9keXtiYWNrZ3JvdW5kOiMxMTE7Y29sb3I6I2ZmZjttaW4taGVpZ2h0OjEw
+          MHZoO2Rpc3BsYXk6ZmxleDtmbGV4LWRpcmVjdGlvbjpjb2x1bW47anVzdGlmeS1jb250ZW50OmZs
+          ZXgtZW5kO3BhZGRpbmc6MTRweDttYXgtd2lkdGg6NDIwcHg7bWFyZ2luOmF1dG99CiNzdGF0dXN7
+          dGV4dC1hbGlnbjpjZW50ZXI7Zm9udC1zaXplOjE0cHg7Y29sb3I6I2FhYTttYXJnaW4tYm90dG9t
+          OmF1dG87cGFkZGluZy10b3A6MTBweH0KI2xheWFye2ZvbnQtc2l6ZTo0OHB4O3RleHQtYWxpZ246
+          cmlnaHQ7cGFkZGluZzoyMHB4IDZweDtvdmVyZmxvdy14OmF1dG87d2hpdGUtc3BhY2U6bm93cmFw
+          fQoudG9tYm9se2Rpc3BsYXk6Z3JpZDtncmlkLXRlbXBsYXRlLWNvbHVtbnM6cmVwZWF0KDQsMWZy
+          KTtnYXA6MTBweH0KYnV0dG9ue2JvcmRlcjowO2JvcmRlci1yYWRpdXM6MThweDtwYWRkaW5nOjIw
+          cHggMDtmb250LXNpemU6MjRweDtiYWNrZ3JvdW5kOiMyYjJiMmI7Y29sb3I6I2ZmZn0KLm9we2Jh
+          Y2tncm91bmQ6I2Y1OWUwYn0uc217YmFja2dyb3VuZDojMTZhMzRhfQojbW9kYWx7cG9zaXRpb246
+          Zml4ZWQ7aW5zZXQ6MDtiYWNrZ3JvdW5kOiMwMDBjO2Rpc3BsYXk6bm9uZTthbGlnbi1pdGVtczpj
+          ZW50ZXI7anVzdGlmeS1jb250ZW50OmNlbnRlcjtwYWRkaW5nOjIwcHh9Ci5rb3Rha3tiYWNrZ3Jv
+          dW5kOiMxZDFkMWQ7Ym9yZGVyLXJhZGl1czoyMHB4O3BhZGRpbmc6MjBweDt3aWR0aDoxMDAlO21h
+          eC13aWR0aDozNDBweDt0ZXh0LWFsaWduOmNlbnRlcn0KLmtvdGFrIGJ1dHRvbnt3aWR0aDoxMDAl
+          O2ZvbnQtc2l6ZToxN3B4O3BhZGRpbmc6MTRweDttYXJnaW4tdG9wOjEwcHh9Ci52aXB7YmFja2dy
+          b3VuZDojZmFjYzE1O2NvbG9yOiMwMDA7Zm9udC13ZWlnaHQ6Ym9sZH0KLmdlbWJva3t3aWR0aDo0
+          NHB4O2hlaWdodDozNHB4O2JhY2tncm91bmQ6I2ZhY2MxNTtib3JkZXItcmFkaXVzOjdweDttYXJn
+          aW46MjJweCBhdXRvIDE0cHg7cG9zaXRpb246cmVsYXRpdmV9Ci5nZW1ib2s6OmJlZm9yZXtjb250
+          ZW50OiIiO3Bvc2l0aW9uOmFic29sdXRlO2xlZnQ6OHB4O2JvdHRvbToxMDAlO3dpZHRoOjI4cHg7
+          aGVpZ2h0OjIwcHg7Ym9yZGVyOjVweCBzb2xpZCAjZmFjYzE1O2JvcmRlci1ib3R0b206MDtib3Jk
+          ZXItcmFkaXVzOjE2cHggMTZweCAwIDB9Ci5nZW1ib2s6OmFmdGVye2NvbnRlbnQ6IiI7cG9zaXRp
+          b246YWJzb2x1dGU7bGVmdDoxOXB4O3RvcDoxMXB4O3dpZHRoOjZweDtoZWlnaHQ6MTJweDtiYWNr
+          Z3JvdW5kOiMxZDFkMWQ7Ym9yZGVyLXJhZGl1czozcHh9Ci5tYWhrb3Rhe2Rpc3BsYXk6aW5saW5l
+          LWJsb2NrO3dpZHRoOjIycHg7aGVpZ2h0OjE1cHg7YmFja2dyb3VuZDojMDAwO21hcmdpbi1yaWdo
+          dDo4cHg7Y2xpcC1wYXRoOnBvbHlnb24oMCAxNSUsMjglIDU1JSw1MCUgMCw3MiUgNTUlLDEwMCUg
+          MTUlLDkwJSAxMDAlLDEwJSAxMDAlKX0KPC9zdHlsZT4KPC9oZWFkPgo8Ym9keT4KPGRpdiBpZD0i
+          c3RhdHVzIj48L2Rpdj4KPGRpdiBpZD0ibGF5YXIiPjA8L2Rpdj4KPGRpdiBjbGFzcz0idG9tYm9s
+          IiBpZD0icGFkIj48L2Rpdj4KCjxkaXYgaWQ9Im1vZGFsIj48ZGl2IGNsYXNzPSJrb3RhayI+CiAg
+          PGRpdiBjbGFzcz0iZ2VtYm9rIj48L2Rpdj4KICA8aDI+SGFzaWwgVGVya3VuY2k8L2gyPgogIDxw
+          IHN0eWxlPSJtYXJnaW4tdG9wOjhweCI+TWF1IGxpaGF0IGhhc2lsbnlhPyBCYXlhciBkdWx1IGJv
+          czwvcD4KICA8YnV0dG9uIGNsYXNzPSJzbSIgb25jbGljaz0iYmVsaSgnUFJFTUlVTScsMzYwMCki
+          PlByZW1pdW0gUnAxNS4wMDAgLyBqYW08L2J1dHRvbj4KICA8YnV0dG9uIGNsYXNzPSJ2aXAiIG9u
+          Y2xpY2s9ImJlbGkoJ1ZJUCBLVU5JTkcnLDYwKSI+PGkgY2xhc3M9Im1haGtvdGEiPjwvaT5WSVAg
+          S3VuaW5nIFJwMTUwLjAwMCAvIG1lbml0PC9idXR0b24+CiAgPGJ1dHRvbiBvbmNsaWNrPSJ0dXR1
+          cCgpIj5HYWsgamFkaSwgaGl0dW5nIHBha2FpIGphcmk8L2J1dHRvbj4KPC9kaXY+PC9kaXY+Cgo8
+          c2NyaXB0Pgpjb25zdCAkID0gaWQgPT4gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoaWQpOwpsZXQg
+          ZWtzcHJlc2kgPSAnJywgc2lzYSA9IDAsIHBha2V0ID0gJyc7CgpbJ0MnLCfijKsnLCclJywnw7cn
+          LCc3JywnOCcsJzknLCfDlycsJzQnLCc1JywnNicsJy0nLCcxJywnMicsJzMnLCcrJywnMDAnLCcw
+          JywnLicsJz0nXS5mb3JFYWNoKHQgPT4gewogIGNvbnN0IGIgPSBkb2N1bWVudC5jcmVhdGVFbGVt
+          ZW50KCdidXR0b24nKTsKICBiLnRleHRDb250ZW50ID0gdDsKICBpZiAoJ8O3w5ctKz0nLmluY2x1
+          ZGVzKHQpKSBiLmNsYXNzTmFtZSA9ICdvcCc7CiAgYi5vbmNsaWNrID0gKCkgPT4gdGVrYW4odCk7
+          CiAgJCgncGFkJykuYXBwZW5kQ2hpbGQoYik7Cn0pOwoKZnVuY3Rpb24gdGFtcGlsKHgpeyAkKCds
+          YXlhcicpLnRleHRDb250ZW50ID0geCB8fCAnMCc7IH0KCmZ1bmN0aW9uIHRla2FuKHQpewogIGlm
+          ICh0ID09PSAnQycpIGVrc3ByZXNpID0gJyc7CiAgZWxzZSBpZiAodCA9PT0gJ+KMqycpIGVrc3By
+          ZXNpID0gZWtzcHJlc2kuc2xpY2UoMCwtMSk7CiAgZWxzZSBpZiAodCA9PT0gJz0nKSB7IHNpc2Eg
+          PiAwID8gaGl0dW5nKCkgOiAkKCdtb2RhbCcpLnN0eWxlLmRpc3BsYXkgPSAnZmxleCc7IHJldHVy
+          bjsgfQogIGVsc2UgZWtzcHJlc2kgKz0gdDsKICB0YW1waWwoZWtzcHJlc2kpOwp9CgpmdW5jdGlv
+          biBoaXR1bmcoKXsKICB0cnkgewogICAgY29uc3QgZSA9IGVrc3ByZXNpLnJlcGxhY2UoL8OXL2cs
+          JyonKS5yZXBsYWNlKC/Dty9nLCcvJykucmVwbGFjZSgvJS9nLCcvMTAwJyk7CiAgICBpZiAoIS9e
+          W1xkK1wtKi8uIF0rJC8udGVzdChlKSkgcmV0dXJuOwogICAgY29uc3QgaCA9IEZ1bmN0aW9uKCdy
+          ZXR1cm4gJyArIGUucmVwbGFjZSgvXGIwKyg/PVxkKS9nLCcnKSkoKTsKICAgIGVrc3ByZXNpID0g
+          TnVtYmVyLmlzRmluaXRlKGgpID8gU3RyaW5nKCtoLnRvRml4ZWQoOCkpIDogJyc7CiAgICB0YW1w
+          aWwoZWtzcHJlc2kgfHwgJ1NhbGFoJyk7CiAgfSBjYXRjaCB7IHRhbXBpbCgnU2FsYWgnKTsgfQp9
+          CgpmdW5jdGlvbiB0dXR1cCgpeyAkKCdtb2RhbCcpLnN0eWxlLmRpc3BsYXkgPSAnbm9uZSc7IH0K
+          CmZ1bmN0aW9uIGJlbGkobmFtYSwgZGV0aWspewogIHBha2V0ID0gbmFtYTsgc2lzYSA9IGRldGlr
+          OyB0dXR1cCgpOwogIGFsZXJ0KCdQZW1iYXlhcmFuIGJlcmhhc2lsISAnICsgbmFtYSArICcgc3Vk
+          YWggYWt0aWYnKTsKICBpbmZvKCk7IGhpdHVuZygpOwp9CgpmdW5jdGlvbiBpbmZvKCl7CiAgY29u
+          c3QgbSA9IE1hdGguZmxvb3Ioc2lzYS82MCksIGQgPSBTdHJpbmcoc2lzYSU2MCkucGFkU3RhcnQo
+          MiwnMCcpOwogICQoJ3N0YXR1cycpLnRleHRDb250ZW50ID0gc2lzYSA+IDAgPyBgJHtwYWtldH0g
+          4oCTIHNpc2EgJHttfToke2R9YCA6ICcnOwp9CgpzZXRJbnRlcnZhbCgoKSA9PiB7IGlmIChzaXNh
+          ID4gMCkgeyBzaXNhLS07IGluZm8oKTsgfSB9LCAxMDAwKTsKPC9zY3JpcHQ+CjwvYm9keT4KPC9o
+          dG1sPgo=
+          EOF
+      - run: gradle :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kalkulator-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
